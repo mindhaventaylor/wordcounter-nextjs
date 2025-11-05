@@ -1,0 +1,125 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    background-color: #f9fafb;
+    color: #111827;
+  }
+}
+
+@layer components {
+  .text-editor {
+    @apply w-full h-96 p-4 resize-none border-0 outline-none text-gray-900 placeholder-gray-500 bg-white;
+  }
+  
+  .panel {
+    @apply bg-white rounded-lg shadow-sm border;
+  }
+  
+  .panel-header {
+    @apply border-b px-4 py-3;
+  }
+  
+  .panel-content {
+    @apply p-4;
+  }
+  
+  .btn-primary {
+    @apply px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors;
+  }
+  
+  .btn-secondary {
+    @apply px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors;
+  }
+  
+  .stats-grid {
+    @apply grid grid-cols-1 gap-4;
+  }
+  
+  .keyword-bar {
+    @apply w-16 bg-gray-200 rounded-full h-2;
+  }
+  
+  .grammar-issue {
+    @apply flex items-start space-x-3 p-3 bg-gray-50 rounded-lg;
+  }
+  
+  .platform-progress {
+    @apply w-full bg-gray-200 rounded-full h-2;
+  }
+  
+  .platform-bar {
+    @apply h-2 rounded-full transition-all duration-300;
+  }
+  
+  .suggestion-item {
+    @apply flex items-start space-x-3 p-3 bg-blue-50 rounded-lg;
+  }
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Animation for loading states */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
+
+/* Grammar highlighting */
+.grammar-highlight {
+  @apply bg-red-200 text-red-800 px-1 rounded;
+}
+
+/* Status indicators */
+.status-within {
+  @apply text-green-600 bg-green-100;
+}
+
+.status-warning {
+  @apply text-yellow-600 bg-yellow-100;
+}
+
+.status-exceeded {
+  @apply text-red-600 bg-red-100;
+}
+
+/* Density indicators */
+.density-high {
+  @apply bg-red-500;
+}
+
+.density-medium {
+  @apply bg-yellow-500;
+}
+
+.density-low {
+  @apply bg-blue-500;
+}

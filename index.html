@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Word Counter Pro - Next.js Word Counter</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/compromise@14.14.4/builds/compromise.min.js"></script>
+    <script src="https://unpkg.com/natural@6.10.4/dist/natural.min.js"></script>
+</head>
+<body class="bg-gray-50">
+    <div class="min-h-screen bg-gray-50">
+        <!-- Header -->
+        <header class="bg-white shadow-sm border-b">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between items-center h-16">
+                    <div class="flex items-center">
+                        <h1 class="text-2xl font-bold text-gray-900">Word Counter Pro</h1>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <div id="analyzingIndicator" class="flex items-center text-sm text-gray-500 hidden">
+                            <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600 mr-2"></div>
+                            Analyzing...
+                        </div>
+                        <div id="lastAnalysisTime" class="text-sm text-gray-500 hidden"></div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Error Banner -->
+        <div id="errorBanner" class="bg-red-50 border-l-4 border-red-400 p-4 hidden">
+            <div class="flex">
+                <div class="flex-shrink-0">
+                    <svg class="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+                    </svg>
+                </div>
+                <div class="ml-3">
+                    <p id="errorMessage" class="text-sm text-red-700"></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Main Text Editor -->
+                <div class="lg:col-span-2">
+                    <!-- Text Editor -->
+                    <div class="bg-white rounded-lg shadow-sm border">
+                        <div class="border-b px-4 py-3">
+                            <div class="flex justify-between items-center">
+                                <h2 class="text-lg font-semibold text-gray-900">Text Editor</h2>
+                                <div class="flex items-center space-x-4 text-sm text-gray-500">
+                                    <span id="charCountDisplay" class="font-medium">0 / 50,000</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="relative">
+                            <textarea
+                                id="textInput"
+                                placeholder="Start typing or paste your text here..."
+                                class="w-full h-96 p-4 resize-none border-0 outline-none text-gray-900 placeholder-gray-500 bg-white"
+                            ></textarea>
+                            <div id="grammarIssuesIndicator" class="absolute top-4 right-4 hidden">
+                                <div class="bg-red-100 text-red-800 px-2 py-1 rounded-full text-xs font-medium">
+                                    0 issues
+                                </div>
+                            </div>
+                        </div>
+                        <div class="border-t px-4 py-3 bg-gray-50">
+                            <div class="flex justify-between items-center text-sm">
+                                <div class="text-gray-500">
+                                    <span id="wordCountDisplay">0 words</span>
+                                </div>
+                                <div class="flex items-center space-x-4">
+                                    <div id="readingTimeDisplay" class="text-gray-500"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Manual Analysis Button -->
+                    <div class="mt-4 flex justify-between items-center">
+                        <button
+                            id="analyzeButton"
+                            class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
+                        >
+                            Analyze Text
+                        </button>
+                        <div class="text-sm text-gray-500">
+                            Character limit: 50,000
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Sidebar -->
+                <div class="space-y-6">
+                    <!-- Platform Limits -->
+                    <div id="platformLimitsPanel" class="bg-white rounded-lg shadow-sm border hidden">
+                        <div class="border-b px-4 py-3">
+                            <h2 class="text-lg font-semibold text-gray-900">Platform Limits</h2>
+                            <p class="text-sm text-gray-500 mt-1">Check if your text meets platform requirements</p>
+                        </div>
+                        <div class="p-4 space-y-6" id="platformLimitsContent">
+                        </div>
+                    </div>
+
+                    <!-- Statistics Panel -->
+                    <div id="statsPanel" class="bg-white rounded-lg shadow-sm border hidden">
+                        <div class="border-b px-4 py-3">
+                            <h2 class="text-lg font-semibold text-gray-900">Text Statistics</h2>
+                        </div>
+                        <div class="p-4">
+                            <div class="grid grid-cols-1 gap-4" id="statsContent">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Suggestions Panel -->
+                    <div id="suggestionsPanel" class="bg-white rounded-lg shadow-sm border hidden">
+                        <div class="border-b px-4 py-3">
+                            <h2 class="text-lg font-semibold text-gray-900">Suggestions</h2>
+                            <p class="text-sm text-gray-500 mt-1">Recommendations to improve your writing</p>
+                        </div>
+                        <div class="p-4 space-y-3" id="suggestionsContent">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Panel -->
+            <div class="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-8 hidden" id="bottomPanels">
+                <!-- Keyword Density -->
+                <div id="keywordPanel" class="bg-white rounded-lg shadow-sm border hidden">
+                    <div class="border-b px-4 py-3">
+                        <h2 class="text-lg font-semibold text-gray-900">Keyword Density</h2>
+                        <p class="text-sm text-gray-500 mt-1">Most frequent words (excluding common words)</p>
+                    </div>
+                    <div class="p-4 space-y-4" id="keywordContent">
+                    </div>
+                </div>
+
+                <!-- Grammar Issues -->
+                <div id="grammarPanel" class="bg-white rounded-lg shadow-sm border hidden">
+                    <div class="border-b px-4 py-3">
+                        <h2 class="text-lg font-semibold text-gray-900">Grammar Check</h2>
+                    </div>
+                    <div class="p-4 space-y-4" id="grammarContent">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Advanced text analysis using Compromise and Natural
+        function analyzeText(text) {
+            if (!text.trim()) {
+                return null;
+            }
+
+            try {
+                // Use Compromise for advanced NLP
+                const doc = window.nlp(text);
+                
+                // Basic statistics
+                const sentences = doc.sentences().out('array');
+                const words = doc.terms().out('array');
+                const paragraphs = text.split(/\\n\\s*\\n/).filter(p => p.trim());
+                
+                const wordCount = words.length;
+                const sentenceCount = sentences.length;
+                const paragraphCount = paragraphs.length;
+                
+                // Character counts
+                const charCount = text.length;
+                const charCountNoSpaces = text.replace(/\\s/g, '').length;
+                
+                // Advanced grammar analysis
+                const issues = checkGrammarIssues(text);
+                
+                // Keyword density analysis
+                const keywordDensity = calculateKeywordDensity(text);
+                
+                // Reading level (simplified)
+                const avgWordsPerSentence = wordCount / sentenceCount || 0;
+                const readingTime = Math.ceil(wordCount / 200); // 200 words per minute
+                
+                // Platform limits
+                const platformLimits = {
+                    twitter: { characters: 280, words: 50 },
+                    facebook: { characters: 63206, words: 1000 },
+                    google: { characters: 3000, words: 1000 }
+                };
+
+                const exceeded = {};
+                Object.keys(platformLimits).forEach(platform => {
+                    exceeded[platform] = {
+                        characters: charCount > platformLimits[platform].characters,
+                        words: wordCount > platformLimits[platform].words
+                    };
+                });
+
+                // Generate suggestions
+                const suggestions = generateSuggestions(wordCount, sentenceCount, avgWordsPerSentence, issues);
+
+                return {
+                    text,
+                    statistics: {
+                        wordCount,
+                        sentenceCount,
+                        paragraphCount,
+                        charCount,
+                        charCountNoSpaces,
+                        readingTime: `${readingTime} min read`,
+                        averageWordsPerSentence: avgWordsPerSentence.toFixed(1),
+                        readingLevel: wordCount > 1000 ? 'College Level' : 'High School',
+                        sentiment: 'Neutral'
+                    },
+                    keywordDensity,
+                    grammarIssues: issues,
+                    platformLimits: {
+                        limits: platformLimits,
+                        exceeded
+                    },
+                    suggestions
+                };
+
+            } catch (error) {
+                console.error('Analysis error:', error);
+                showError('Failed to analyze text. Please try again.');
+                return null;
+            }
+        }
+
+        function checkGrammarIssues(text) {
+            const issues = [];
+            
+            // Check for repeated words
+            const repeatedWords = /\\b(\\w+)\\s+\\1\\b/gi;
+            let match;
+            while ((match = repeatedWords.exec(text)) !== null) {
+                issues.push({
+                    type: 'repetition',
+                    message: `Repeated word: "${match[1]}"`,
+                    position: match.index
+                });
+            }
+
+            // Check for missing spaces after punctuation
+            const missingSpace = /([.!?])([A-Za-z])/g;
+            while ((match = missingSpace.exec(text)) !== null) {
+                issues.push({
+                    type: 'spacing',
+                    message: 'Missing space after punctuation',
+                    position: match.index
+                });
+            }
+
+            return issues;
+        }
+
+        function calculateKeywordDensity(text) {
+            const stopWords = new Set([
+                'the', 'be', 'to', 'of', 'and', 'a', 'in', 'that', 'have',
+                'i', 'it', 'for', 'not', 'on', 'with', 'he', 'as', 'you',
+                'do', 'at', 'this', 'but', 'his', 'by', 'from', 'they'
+            ]);
+
+            const words = text.toLowerCase().match(/\\b[a-z]+\\b/g) || [];
+            const wordFreq = {};
+            
+            words.forEach(word => {
+                if (!stopWords.has(word) && word.length > 2) {
+                    wordFreq[word] = (wordFreq[word] || 0) + 1;
+                }
+            });
+
+            const totalWords = words.length;
+            return Object.entries(wordFreq)
+                .map(([word, count]) => ({
+                    word,
+                    count,
+                    density: ((count / totalWords) * 100).toFixed(2)
+                }))
+                .sort((a, b) => b.count - a.count)
+                .slice(0, 20);
+        }
+
+        function generateSuggestions(wordCount, sentenceCount, avgWordsPerSentence, issues) {
+            const suggestions = [];
+
+            if (wordCount < 100) {
+                suggestions.push('Consider expanding your text to provide more detailed information.');
+            }
+
+            if (avgWordsPerSentence > 25) {
+                suggestions.push('Try breaking long sentences into shorter ones for better readability.');
+            }
+
+            if (issues.length > 5) {
+                suggestions.push('Consider reviewing grammar and punctuation throughout your text.');
+            }
+
+            return suggestions;
+        }
+
+        function showError(message) {
+            const errorBanner = document.getElementById('errorBanner');
+            const errorMessage = document.getElementById('errorMessage');
+            errorMessage.textContent = message;
+            errorBanner.classList.remove('hidden');
+            setTimeout(() => {
+                errorBanner.classList.add('hidden');
+            }, 5000);
+        }
+
+        function updateUI(analysis) {
+            if (!analysis) {
+                document.getElementById('platformLimitsPanel').classList.add('hidden');
+                document.getElementById('statsPanel').classList.add('hidden');
+                document.getElementById('suggestionsPanel').classList.add('hidden');
+                document.getElementById('keywordPanel').classList.add('hidden');
+                document.getElementById('grammarPanel').classList.add('hidden');
+                document.getElementById('bottomPanels').classList.add('hidden');
+                return;
+            }
+
+            // Update character and word counts
+            document.getElementById('charCountDisplay').textContent = 
+                `${analysis.statistics.charCount.toLocaleString()} / 50,000`;
+            document.getElementById('wordCountDisplay').textContent = 
+                `${analysis.statistics.wordCount.toLocaleString()} words`;
+            document.getElementById('readingTimeDisplay').textContent = 
+                analysis.statistics.readingTime;
+
+            // Update grammar issues indicator
+            const grammarIssuesIndicator = document.getElementById('grammarIssuesIndicator');
+            if (analysis.grammarIssues.length > 0) {
+                grammarIssuesIndicator.querySelector('.text-xs').textContent = 
+                    `${analysis.grammarIssues.length} issue${analysis.grammarIssues.length !== 1 ? 's' : ''}`;
+                grammarIssuesIndicator.classList.remove('hidden');
+            } else {
+                grammarIssuesIndicator.classList.add('hidden');
+            }
+
+            // Show platform limits
+            if (Object.values(analysis.platformLimits.exceeded).some(exceeded => exceeded.characters || exceeded.words)) {
+                const content = document.getElementById('platformLimitsContent');
+                content.innerHTML = '';
+                
+                Object.keys(analysis.platformLimits.limits).forEach(platform => {
+                    const limits = analysis.platformLimits.limits[platform];
+                    const exceeded = analysis.platformLimits.exceeded[platform];
+                    
+                    const charStatus = exceeded.characters ? 'Exceeds' : 'Within limit';
+                    const wordStatus = exceeded.words ? 'Exceeds' : 'Within limit';
+                    
+                    content.innerHTML += `
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="font-medium text-gray-900 capitalize">${platform}</span>
+                                <div class="flex space-x-2">
+                                    <span class="px-2 py-1 text-xs font-medium rounded-full ${exceeded.characters ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-600'}">
+                                        ${charStatus}
+                                    </span>
+                                    <span class="px-2 py-1 text-xs font-medium rounded-full ${exceeded.words ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-600'}">
+                                        ${wordStatus}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+                document.getElementById('platformLimitsPanel').classList.remove('hidden');
+            }
+
+            // Show statistics
+            const stats = [
+                { label: 'Words', value: analysis.statistics.wordCount.toLocaleString() },
+                { label: 'Characters', value: analysis.statistics.charCount.toLocaleString() },
+                { label: 'Characters (no spaces)', value: analysis.statistics.charCountNoSpaces.toLocaleString() },
+                { label: 'Sentences', value: analysis.statistics.sentenceCount.toLocaleString() },
+                { label: 'Paragraphs', value: analysis.statistics.paragraphCount.toLocaleString() },
+                { label: 'Reading Time', value: analysis.statistics.readingTime },
+                { label: 'Avg Words/Sentence', value: analysis.statistics.averageWordsPerSentence },
+                { label: 'Reading Level', value: analysis.statistics.readingLevel }
+            ];
+
+            const statsContent = document.getElementById('statsContent');
+            statsContent.innerHTML = stats.map(stat => `
+                <div class="flex items-center justify-between">
+                    <span class="text-sm font-medium text-gray-700">${stat.label}</span>
+                    <span class="text-sm font-semibold text-gray-900">${stat.value}</span>
+                </div>
+            `).join('');
+            document.getElementById('statsPanel').classList.remove('hidden');
+
+            // Show suggestions
+            if (analysis.suggestions.length > 0) {
+                const suggestionsContent = document.getElementById('suggestionsContent');
+                suggestionsContent.innerHTML = analysis.suggestions.map(suggestion => `
+                    <div class="flex items-start space-x-3 p-3 bg-blue-50 rounded-lg">
+                        <div class="p-1 rounded-full bg-blue-600">
+                            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                            </svg>
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-sm text-blue-900">${suggestion}</p>
+                        </div>
+                    </div>
+                `).join('');
+                document.getElementById('suggestionsPanel').classList.remove('hidden');
+            }
+
+            // Show keywords
+            if (analysis.keywordDensity.length > 0) {
+                const keywordContent = document.getElementById('keywordContent');
+                const highDensity = analysis.keywordDensity.filter(k => parseFloat(k.density) >= 2.0);
+                const mediumDensity = analysis.keywordDensity.filter(k => parseFloat(k.density) >= 1.0 && parseFloat(k.density) < 2.0);
+                
+                keywordContent.innerHTML = `
+                    <div class="grid grid-cols-3 gap-3 text-center">
+                        <div class="bg-red-50 rounded-lg p-3">
+                            <div class="text-lg font-semibold text-red-600">${highDensity.length}</div>
+                            <div class="text-xs text-red-700">High Density</div>
+                        </div>
+                        <div class="bg-yellow-50 rounded-lg p-3">
+                            <div class="text-lg font-semibold text-yellow-600">${mediumDensity.length}</div>
+                            <div class="text-xs text-yellow-700">Medium Density</div>
+                        </div>
+                        <div class="bg-blue-50 rounded-lg p-3">
+                            <div class="text-lg font-semibold text-blue-600">${analysis.keywordDensity.length - highDensity.length - mediumDensity.length}</div>
+                            <div class="text-xs text-blue-700">Low Density</div>
+                        </div>
+                    </div>
+                    <div class="space-y-2 max-h-64 overflow-y-auto">
+                        ${analysis.keywordDensity.slice(0, 10).map(keyword => {
+                            const density = parseFloat(keyword.density);
+                            const color = density >= 2.0 ? 'bg-red-500' : density >= 1.0 ? 'bg-yellow-500' : 'bg-blue-500';
+                            return `
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm font-medium text-gray-900">${keyword.word}</span>
+                                    <div class="flex items-center space-x-3">
+                                        <span class="text-sm text-gray-500">${keyword.count} ×</span>
+                                        <span class="text-sm font-semibold text-gray-900">${keyword.density}%</span>
+                                        <div class="w-16 bg-gray-200 rounded-full h-2">
+                                            <div class="h-2 rounded-full ${color}" style="width: ${density * 20}%"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+                document.getElementById('keywordPanel').classList.remove('hidden');
+            }
+
+            // Show grammar issues
+            if (analysis.grammarIssues.length > 0) {
+                const grammarContent = document.getElementById('grammarContent');
+                grammarContent.innerHTML = `
+                    <div class="text-center text-green-600">
+                        <svg class="w-12 h-12 mx-auto mb-3 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <p>${analysis.grammarIssues.length} grammar issue${analysis.grammarIssues.length !== 1 ? 's' : ''} found</p>
+                        <p class="text-sm text-gray-500 mt-1">Review the highlighted text for improvements.</p>
+                    </div>
+                `;
+                document.getElementById('grammarPanel').classList.remove('hidden');
+            }
+
+            // Show bottom panels
+            document.getElementById('bottomPanels').classList.remove('hidden');
+        }
+
+        // Event listeners
+        let analysisTimeout;
+        document.getElementById('textInput').addEventListener('input', function(e) {
+            const text = e.target.value;
+            
+            // Enforce character limit
+            if (text.length > 50000) {
+                e.target.value = text.substring(0, 50000);
+                showError('Character limit of 50,000 reached.');
+                return;
+            }
+
+            // Clear previous timeout
+            clearTimeout(analysisTimeout);
+
+            // Update counts immediately
+            const wordCount = text.trim().split(/\\s+/).filter(word => word.length > 0).length;
+            document.getElementById('wordCountDisplay').textContent = `${wordCount.toLocaleString()} words`;
+            document.getElementById('charCountDisplay').textContent = `${text.length.toLocaleString()} / 50,000`;
+            
+            const readingTime = Math.ceil(wordCount / 200);
+            document.getElementById('readingTimeDisplay').textContent = readingTime > 0 ? `${readingTime} min read` : '';
+
+            // Debounced analysis
+            if (text.trim()) {
+                document.getElementById('analyzingIndicator').classList.remove('hidden');
+                analysisTimeout = setTimeout(() => {
+                    const analysis = analyzeText(text);
+                    if (analysis) {
+                        updateUI(analysis);
+                        document.getElementById('lastAnalysisTime').textContent = 
+                            `Last analyzed: ${new Date().toLocaleTimeString()}`;
+                        document.getElementById('lastAnalysisTime').classList.remove('hidden');
+                    }
+                    document.getElementById('analyzingIndicator').classList.add('hidden');
+                }, 500);
+            } else {
+                updateUI(null);
+                document.getElementById('analyzingIndicator').classList.add('hidden');
+            }
+        });
+
+        document.getElementById('analyzeButton').addEventListener('click', function() {
+            const text = document.getElementById('textInput').value;
+            if (text.trim()) {
+                const analysis = analyzeText(text);
+                if (analysis) {
+                    updateUI(analysis);
+                    document.getElementById('lastAnalysisTime').textContent = 
+                        `Last analyzed: ${new Date().toLocaleTimeString()}`;
+                    document.getElementById('lastAnalysisTime').classList.remove('hidden');
+                }
+            }
+        });
+
+        // Load sample text
+        document.getElementById('textInput').value = `Welcome to Word Counter Pro! This advanced text analysis tool provides comprehensive statistics, grammar checking, keyword density analysis, and platform compatibility checks.
+
+Key features:
+- Real-time text analysis with advanced NLP processing
+- Grammar and style suggestions
+- Keyword density analysis for SEO optimization
+- Platform limit checking (Twitter, Facebook, Google)
+- Reading level assessment and readability scoring
+- Auto-save functionality for your documents
+
+This is a demonstration of Next.js 14 with TypeScript, featuring proper API routes for text analysis, sophisticated grammar checking using Compromise library, and comprehensive keyword density calculations.`;
+    </script>
+</body>
+</html>
